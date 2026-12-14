@@ -1,6 +1,7 @@
 package alipay
 
 import (
+	"encoding/base64"
 	"fmt"
 	"log/slog"
 	"net/netip"
@@ -80,6 +81,12 @@ func (c *Config) Validate() error {
 	}
 	if c.SignType != "" && c.SignType != SignTypeRSA2 {
 		return fmt.Errorf("alipay config: sign_type %q: %w", c.SignType, ErrUnsupportedSignType)
+	}
+	if c.AesKey != "" {
+		kb, err := base64.StdEncoding.DecodeString(c.AesKey)
+		if err != nil || (len(kb) != 16 && len(kb) != 24 && len(kb) != 32) {
+			return fmt.Errorf("alipay config: aes_key must be base64 of a 16, 24 or 32 byte key")
+		}
 	}
 	if err := c.validateGateway(); err != nil {
 		return err

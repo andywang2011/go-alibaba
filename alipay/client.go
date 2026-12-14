@@ -75,9 +75,18 @@ func NewClient(cfg Config) (API, error) {
 		gateway:    cfg.Gateway,
 		signType:   cfg.SignType,
 		aesKey:     cfg.AesKey,
-		httpClient: httplib.NewClient(httplib.WithTimeout(cfg.Timeout)),
+		httpClient: newGatewayClient(cfg.Timeout),
 		retry:      newRetryManager(retryCfg),
 	}, nil
+}
+
+// newGatewayClient returns the HTTP client for the gateway. It never follows a
+// redirect: a 307/308 would resend the signed form (app id, business data) to
+// whatever host the response names.
+func newGatewayClient(timeout time.Duration) *http.Client {
+	c := httplib.NewClient(httplib.WithTimeout(timeout))
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return c
 }
 
 // NewAlipayAPI is the Wire-friendly constructor; invalid config or keys are an error.
@@ -168,7 +177,8 @@ func (c *Client) doCallOnce(ctx context.Context, req IAlipay, resp any) error {
 		return fmt.Errorf("alipay http status %d: response over %d bytes", httpResp.StatusCode, maxResponseBytes)
 	}
 	if httpResp.StatusCode < http.StatusOK || httpResp.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("alipay http status %d: %s", httpResp.StatusCode, string(body[:min(len(body), 512)]))
+		// The body is left out: it can carry business data (an order, a user).
+		return fmt.Errorf("alipay http status %d", httpResp.StatusCode)
 	}
 
 	return c.decodeResponse(body, responseNodeName(req.ApiName()), resp)

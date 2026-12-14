@@ -100,3 +100,12 @@ func withAction(req *http.Request) {
 	req.Header.Set("x-acs-action", "Test")
 	req.Header.Set("x-acs-version", "2014-05-26")
 }
+
+func TestSignRefusesMalformedQuery(t *testing.T) {
+	req, _ := http.NewRequest(http.MethodPost, "https://example.test/x?a=%zz", nil)
+	req.Header.Set("x-acs-action", "A")
+	req.Header.Set("x-acs-version", "v")
+	if err := SignACS3(req, nil, "id", "secret"); err == nil {
+		t.Fatal("a query that cannot be canonicalised must not be signed")
+	}
+}

@@ -47,6 +47,10 @@ func signACS3(req *http.Request, body []byte, accessKeyID, accessKeySecret strin
 	payloadHash := sha256.Sum256(body)
 	payloadHex := hex.EncodeToString(payloadHash[:])
 
+	if _, err := url.ParseQuery(req.URL.RawQuery); err != nil {
+		return fmt.Errorf("signer: malformed query string: %w", err) // never sign a query it cannot canonicalise
+	}
+
 	nonce, err := nonceFn(16)
 	if err != nil {
 		return err

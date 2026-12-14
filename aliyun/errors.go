@@ -5,6 +5,18 @@ import (
 	"fmt"
 )
 
+// ErrInvalidInput is returned for empty or oversized text and for an image URL
+// that is not an absolute http(s) URL; nothing is sent to Green then.
+var ErrInvalidInput = errors.New("aliyun green: invalid input")
+
+const (
+	// MaxTextBytes bounds the text of one CheckText call (Green accepts at most
+	// 10000 characters; this keeps a request body small and predictable).
+	MaxTextBytes = 64 << 10
+	// MaxURLBytes bounds an image URL.
+	MaxURLBytes = 2048
+)
+
 // GreenError represents an HTTP or gateway error from Green.
 type GreenError struct {
 	HTTPStatus int

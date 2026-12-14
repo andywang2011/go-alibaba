@@ -59,7 +59,9 @@ func (c Config) Validate() error {
 		// Requests carry the access key id and a signature over the body; only
 		// a loopback mock may use plain http.
 		h := u.Hostname()
-		if ip, perr := netip.ParseAddr(h); u.Scheme != "http" || !(strings.EqualFold(h, "localhost") || (perr == nil && ip.IsLoopback())) {
+		ip, perr := netip.ParseAddr(h)
+		loopback := strings.EqualFold(h, "localhost") || (perr == nil && ip.IsLoopback())
+		if u.Scheme != "http" || !loopback {
 			return fmt.Errorf("aliyun green config: host must be https (http is allowed for loopback only)")
 		}
 	}

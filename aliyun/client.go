@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -38,8 +39,16 @@ func NewClient(cfg Config) (API, error) {
 	cfg.Host = strings.TrimRight(cfg.Host, "/")
 	return &Client{
 		cfg:        cfg,
-		httpClient: httplib.NewClient(httplib.WithTimeout(cfg.Timeout)),
+		httpClient: newGreenHTTPClient(cfg.Timeout),
 	}, nil
+}
+
+// newGreenHTTPClient never follows a redirect: the signed request and the
+// content under review must only go to the configured host.
+func newGreenHTTPClient(timeout time.Duration) *http.Client {
+	c := httplib.NewClient(httplib.WithTimeout(timeout))
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return c
 }
 
 // NewGreenAPI is Wire-friendly: it returns the validation error instead of a nil API
@@ -60,6 +69,9 @@ func newDataID() string {
 
 // CheckText scans text with the antispam scene and returns the Green response.
 func (c *Client) CheckText(ctx context.Context, content string) (*GreenResp, error) {
+	if content == "" || len(content) > MaxTextBytes {
+		return nil, ErrInvalidInput
+	}
 	path := "/green/text/scan"
 	task := TextTask{
 		DataId:  newDataID(),
@@ -74,6 +86,9 @@ func (c *Client) CheckText(ctx context.Context, content string) (*GreenResp, err
 
 // CheckImage scans the image at imageURL with the antispam scene and returns the Green response.
 func (c *Client) CheckImage(ctx context.Context, imageURL string) (*GreenResp, error) {
+	if u, err := url.Parse(imageURL); err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") || len(imageURL) > MaxURLBytes {
+		return nil, ErrInvalidInput
+	}
 	path := "/green/image/scan"
 	task := ImageTask{
 		DataId: newDataID(),
@@ -131,11 +146,8 @@ func (c *Client) doRequest(ctx context.Context, path string, requestData ScanReq
 		return nil, &GreenError{HTTPStatus: resp.StatusCode, Msg: "response too large"}
 	}
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return nil, &GreenError{
-			HTTPStatus: resp.StatusCode,
-			RawBody:    string(body[:min(len(body), 512)]),
-			Msg:        string(body[:min(len(body), 512)]),
-		}
+		// The body is left out: it can echo the content under review.
+		return nil, &GreenError{HTTPStatus: resp.StatusCode, Msg: http.StatusText(resp.StatusCode)}
 	}
 	return body, nil
 }

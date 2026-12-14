@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Security
 
 - `alipay` and `aliyun` (Green) clients never follow redirects; a 307/308 used to resend the signed request to the host the response named.

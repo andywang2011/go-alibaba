@@ -34,6 +34,8 @@ func NewClient(cfg Config) (API, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
+	// A trailing slash would double up with the signed path ("//green/...").
+	cfg.Host = strings.TrimRight(cfg.Host, "/")
 	return &Client{
 		cfg:        cfg,
 		httpClient: httplib.NewClient(httplib.WithTimeout(cfg.Timeout)),

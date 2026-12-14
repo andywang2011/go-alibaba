@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Security
+
+- `alipay`: `Config.Gateway` must be https (plain http only for a loopback host). The app id and a signature over business data travel on every request. **Behaviour change.**
+- `alipay`: `NewClient` rejects RSA keys under 2048 bits (private or public), the floor Alipay requires for RSA2.
+- `alipay`: `Config.LogValue`, so slog JSON handlers print the masked form; `config_redact.go` merged into `config.go`.
+- `aliyun`: `Config.Host` must be https (loopback excepted). **Behaviour change.**
+- `aliyun`: `Config` gained `String`, `GoString` and `LogValue`; before, `%+v` and slog printed `AccessKeySecret`.
+
+### Fixed
+
+- `aliyun`: a trailing slash on `Host` produced `//green/...` while the signature covered `/green/...`; it is trimmed.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

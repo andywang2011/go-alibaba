@@ -61,6 +61,10 @@ func NewClient(cfg Config) (API, error) {
 		return nil, fmt.Errorf("alipay public key: %w", err)
 	}
 
+	if priv.N.BitLen() < minRSABits || pub.N.BitLen() < minRSABits {
+		return nil, fmt.Errorf("alipay config: RSA keys must be at least %d bits", minRSABits)
+	}
+
 	retryCfg := cfg.RetryConfig
 	normalizeRetry(&retryCfg)
 
@@ -114,6 +118,9 @@ type errorResponseBody struct {
 }
 
 // maxResponseBytes bounds a gateway response; larger ones are rejected.
+// minRSABits is the floor Alipay itself requires for RSA2 keys.
+const minRSABits = 2048
+
 const maxResponseBytes = 4 << 20
 
 // retrySafeAPI reports whether sending the API twice cannot apply a change twice.

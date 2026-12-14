@@ -2,6 +2,10 @@ package alipay
 
 import (
 	"fmt"
+	"log/slog"
+	"net/netip"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -77,6 +81,9 @@ func (c *Config) Validate() error {
 	if c.SignType != "" && c.SignType != SignTypeRSA2 {
 		return fmt.Errorf("alipay config: sign_type %q: %w", c.SignType, ErrUnsupportedSignType)
 	}
+	if err := c.validateGateway(); err != nil {
+		return err
+	}
 	if c.RetryConfig.MaxAttempts <= 0 {
 		c.RetryConfig = DefaultRetryConfig()
 	} else {
@@ -84,3 +91,48 @@ func (c *Config) Validate() error {
 	}
 	return nil
 }
+
+// validateGateway insists on https: every request carries the app id and a
+// signature over business data, and a downgraded or redirected gateway would
+// let a network attacker read and replay them. Plain http is accepted only
+// for a loopback host (local mocks and tests).
+func (c *Config) validateGateway() error {
+	if c.Gateway == "" {
+		return nil
+	}
+	u, err := url.Parse(c.Gateway)
+	if err != nil || u.Host == "" {
+		return fmt.Errorf("alipay config: gateway %q is not a valid URL", c.Gateway)
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+		return nil
+	case "http":
+		h := u.Hostname()
+		if ip, err := netip.ParseAddr(h); strings.EqualFold(h, "localhost") || (err == nil && ip.IsLoopback()) {
+			return nil
+		}
+	}
+	return fmt.Errorf("alipay config: gateway must be https (http is allowed for loopback only)")
+}
+
+const redactedValue = "***"
+
+func maskSecret(s string) string {
+	if s == "" {
+		return ""
+	}
+	return redactedValue
+}
+
+// String formats the config for logs with the private key and AES key masked.
+func (c Config) String() string {
+	return fmt.Sprintf("alipay.Config{AppID:%q Gateway:%q SignType:%q PrivateKey:%q PublicKey:%q AesKey:%q Timeout:%s AllowUnsignedResponse:%t}",
+		c.AppID, c.Gateway, c.SignType, maskSecret(c.PrivateKey), c.PublicKey, maskSecret(c.AesKey), c.Timeout, c.AllowUnsignedResponse)
+}
+
+// GoString implements fmt.GoStringer so %#v does not leak secrets either.
+func (c Config) GoString() string { return c.String() }
+
+// LogValue implements slog.LogValuer so structured loggers print the masked form.
+func (c Config) LogValue() slog.Value { return slog.StringValue(c.String()) }

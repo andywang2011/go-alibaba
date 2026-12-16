@@ -25,6 +25,8 @@ type GreenError struct {
 	RawBody    string
 }
 
+// Error returns the Green code and message, prefixed with the HTTP status when
+// the failure happened at the HTTP layer.
 func (e *GreenError) Error() string {
 	if e.HTTPStatus > 0 {
 		return fmt.Sprintf("aliyun green http=%d code=%d msg=%s", e.HTTPStatus, e.Code, e.Msg)

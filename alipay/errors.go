@@ -35,6 +35,8 @@ type Error struct {
 	Verified bool
 }
 
+// Error returns the gateway code and message, extended with the sub code and
+// sub message when the gateway supplied them.
 func (e *Error) Error() string {
 	if e.SubCode != "" || e.SubMsg != "" {
 		return fmt.Sprintf("alipay error code=%s msg=%s sub_code=%s sub_msg=%s", e.Code, e.Msg, e.SubCode, e.SubMsg)

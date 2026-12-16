@@ -1,12 +1,12 @@
 ---
 description: go-alibaba 库修改约定（alipay / aliyun / aliyun/signer）
 globs:
-  - "go-alibaba/**/*"
+  - "**/*"
 ---
 
 # go-alibaba
 
-事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 [docs/GO_LIBS.md](../../../docs/GO_LIBS.md)。
+事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 `docs/GO_LIBS.md`。
 
 - 一个服务一个子包：`alipay/`（OpenAPI、RSA2 验签）、`aliyun/`（Green 内容安全）、`aliyun/signer/`（嵌套 module，零依赖签名）。
 - 入口 `NewClient(cfg) (API, error)`；依赖 go-httplib；生产每进程单 client 复用。

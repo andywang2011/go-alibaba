@@ -1,15 +1,15 @@
 ---
-description: go-alibaba 库修改约定（alipay / aliyun / aliyun/signer）
+description: Conventions for changing the go-alibaba library (alipay, aliyun, aliyun/signer)
 globs:
   - "**/*"
 ---
 
 # go-alibaba
 
-事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 `docs/GO_LIBS.md`。
+Source of truth: [CLAUDE.md](../../CLAUDE.md). General standard: `docs/GO_LIBS.md`.
 
-- 一个服务一个子包：`alipay/`（OpenAPI、RSA2 验签）、`aliyun/`（Green 内容安全）、`aliyun/signer/`（嵌套 module，零依赖签名）。
-- 入口 `NewClient(cfg) (API, error)`；依赖 go-httplib；生产每进程单 client 复用。
-- 约束：Config 注入、无 viper/env/Fatal/单例、alipay 仅 RSA2 且默认验签。
-- 验签/重试/网关语义变更 → CHANGELOG + 提醒打 tag（根 `vX.Y.Z`、签名 `aliyun/signer/vX.Y.Z`）。
-- 测试用 httptest；密钥勿进日志。
+- One subpackage per service: `alipay/` (the OpenAPI, RSA2 signature verification), `aliyun/` (Green content safety), and `aliyun/signer/` (a nested, zero-dependency signing module).
+- Entry point `NewClient(cfg) (API, error)`; depends on go-httplib; in production construct one client per process and reuse it.
+- Constraints: the caller injects Config. No viper, no environment reads, no Fatal, no singletons. `alipay` is RSA2 only and verifies signatures by default.
+- A change to signature verification, retry or gateway semantics goes in the CHANGELOG, then ask the maintainer to tag (root `vX.Y.Z`, signer `aliyun/signer/vX.Y.Z`).
+- Tests use httptest. Keys never reach a log.

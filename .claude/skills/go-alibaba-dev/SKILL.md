@@ -7,28 +7,29 @@ description: >-
   payment flows or app-side credential wiring.
 ---
 
-# go-alibaba 库开发
+# Working on the go-alibaba library
 
-事实以 [CLAUDE.md](../../../CLAUDE.md) 为单一事实源；通用规范见 `docs/GO_LIBS.md`。
+[CLAUDE.md](../../../CLAUDE.md) is the single source of truth; the general
+standard is `docs/GO_LIBS.md`.
 
 ## Hard rules
 
-- alipay 仅 RSA2；验签语义变更 = 安全行为变更 → CHANGELOG + 提醒打 tag。
-- 无 viper/env/Fatal/单例；密钥/token 禁入日志。
-- HTTP 走 go-httplib；测试用 httptest 注入，不引入真实网关。
-- alipay 与 aliyun 互相无关，不要混用 SDK、签名或文档。
-- 提醒人打 tag；不碰应用侧 go.mod。
+- `alipay` is RSA2 only. A change to signature-verification semantics is a change in security behaviour → CHANGELOG, then ask the maintainer to tag.
+- No viper, no environment reads, no Fatal, no singletons. Keys and tokens never reach a log.
+- HTTP goes through go-httplib. Tests inject httptest and never reach a real gateway.
+- `alipay` and `aliyun` have nothing to do with each other: never mix their SDKs, signing or documentation.
+- Ask the maintainer to tag; do not touch the application side's `go.mod`.
 
-## 流程
+## Procedure
 
-1. 读对应子包的 `doc.go` + `go doc ./alipay`（或 `./aliyun`）。
-2. 实现 + 测试（httptest；验签、重试、错误码边界）。
-3. 同步 doc.go / example_test.go / CHANGELOG.md。
-4. `go build ./... && go test ./...`；改了 signer 再进 `aliyun/signer` 测试。
-5. 提醒打 tag。
+1. Read the relevant subpackage's `doc.go` and `go doc ./alipay` (or `./aliyun`).
+2. Implement, with httptest tests covering signature verification, retry, and error-code edges.
+3. Keep `doc.go`, `example_test.go` and `CHANGELOG.md` in step.
+4. Run `go build ./... && go test ./...`; if the signer changed, also test inside `aliyun/signer`.
+5. Ask the maintainer to tag.
 
 ## Done checklist
 
-- [ ] 未恢复 RSA（SHA1）或削弱验签
-- [ ] httptest 覆盖新 API 与失败路径
-- [ ] CHANGELOG / example 已同步；已提醒打 tag
+- [ ] RSA with SHA-1 has not been reinstated and signature verification has not been weakened
+- [ ] httptest covers the new API and its failure paths
+- [ ] CHANGELOG and examples are in step, and a tag has been requested

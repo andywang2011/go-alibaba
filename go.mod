@@ -2,7 +2,7 @@ module github.com/andywang2011/go-alibaba
 
 go 1.27.5
 
-require github.com/andywang2011/go-httplib v0.5.0
+require github.com/andywang2011/go-httplib v0.5.1
 
 require (
 	github.com/andywang2011/go-logging v0.6.0 // indirect
